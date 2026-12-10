@@ -1,0 +1,28 @@
+# The merge gate for this repo, run by the house Woodpecker server on llmbox
+# (elight/llmbox ADR-222). No webhook: an in-box poller notices branch heads
+# moving and triggers builds, so they arrive as `manual` events — hence
+# `manual` in `when:`. Poller registration is one env file:
+# elight/llmbox services/ci/watch/billion-context.env
+#
+# FORK RULE (t_aadcebe0): judge OUR branch; never red on inherited upstream
+# debt. Measured 2026-12-10 in the gate's own image (node:24):
+#   npm ci --ignore-scripts  -> clean
+#   npm run typecheck        -> exit 0 (pretypecheck builds kernel +
+#                               pi-subagents, then tsc --noEmit over 1562
+#                               TS files; a few minutes — it owns the fast
+#                               lane that long, no heavier leg joins it)
+# GREEN today: full check, no ratchet needed. Scripts are the repo's own —
+# two gates that drift is the failure mode this avoids.
+
+when:
+  event: [push, pull_request, manual]
+
+labels:
+  role: fast
+
+steps:
+  - name: gate
+    image: node:24
+    commands:
+      - "npm ci --no-audit --no-fund --ignore-scripts"
+      - "npm run typecheck"
